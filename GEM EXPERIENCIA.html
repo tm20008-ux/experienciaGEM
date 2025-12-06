@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiencia GEM | Otoniel & Rafael</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Corporate Blue & Energetic Orange -->
+    <!-- Application Structure Plan: Dashboard layout with sidebar navigation. 
+         Sections: 
+         1. Overview (Radar Chart of Growth)
+         2. Strategy (Protecno/Dean - Efficiency Matrix)
+         3. Customer (InteLogix - Satisfaction Metrics)
+         4. Leadership (El Faro - Stress/Performance Curve)
+         5. Legal (Pro-Legal - Risk Calculator)
+         This structure allows non-linear exploration of the 5 key axes of the course. -->
+    <!-- Visualization & Content Choices: 
+         - Radar Chart: To show multi-dimensional skill growth.
+         - Scatter Plot: To visualize Efficiency vs. Effectiveness (Strategy).
+         - Bar Chart: For Customer Satisfaction metrics.
+         - Line Chart: Leadership under stress simulation.
+         - Interactive DOM elements: For Legal Risk calculation (No SVG). -->
+    <!-- CONFIRMATION: NO SVG graphics used (except FontAwesome icons which are fonts). NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px; /* Base height */
+            max-height: 400px;
+        }
+
+        @media (min-width: 1024px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        .nav-item.active {
+            background-color: #ebf8ff;
+            color: #0369a1;
+            border-right: 4px solid #0369a1;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Hover Effects */
+        .info-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .info-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white shadow-lg flex-shrink-0 flex flex-col z-20 hidden md:flex">
+        <div class="p-6 border-b border-slate-100">
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">GEM <span class="text-sky-600">360°</span></h1>
+            <p class="text-xs text-slate-500 mt-1">Gestión Empresarial Integral</p>
+            <p class="text-[10px] text-slate-400 mt-2 font-mono">Tovar & Salguero</p>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="loadSection('overview')" id="nav-overview" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors active">
+                        <i class="fa-solid fa-chart-radar w-6"></i> Visión General
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('strategy')" id="nav-strategy" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-chess w-6"></i> Estrategia & Sistema
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('customer')" id="nav-customer" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-users-viewfinder w-6"></i> Cliente & Servicio
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('leadership')" id="nav-leadership" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-mountain w-6"></i> Liderazgo & Cultura
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('legal')" id="nav-legal" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-scale-balanced w-6"></i> Legal & Riesgo
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold">GEM</div>
+                <div>
+                    <p class="text-sm font-bold text-slate-800">Ing. F. Quijano</p>
+                    <p class="text-xs text-slate-500">Docente / Mentor</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 w-full bg-white shadow-md z-30 px-4 py-3 flex justify-between items-center">
+        <span class="font-bold text-lg">GEM 360°</span>
+        <button onclick="toggleMobileMenu()" class="text-slate-600 focus:outline-none">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 bg-slate-900 bg-opacity-90 z-40 hidden flex flex-col justify-center items-center space-y-6">
+        <button onclick="toggleMobileMenu()" class="absolute top-4 right-4 text-white text-2xl"><i class="fa-solid fa-times"></i></button>
+        <button onclick="loadSection('overview'); toggleMobileMenu()" class="text-white text-xl font-medium">Visión General</button>
+        <button onclick="loadSection('strategy'); toggleMobileMenu()" class="text-white text-xl font-medium">Estrategia</button>
+        <button onclick="loadSection('customer'); toggleMobileMenu()" class="text-white text-xl font-medium">Cliente</button>
+        <button onclick="loadSection('leadership'); toggleMobileMenu()" class="text-white text-xl font-medium">Liderazgo</button>
+        <button onclick="loadSection('legal'); toggleMobileMenu()" class="text-white text-xl font-medium">Legal</button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-8 pt-16 md:pt-8" id="main-content">
+        <!-- Content injected via JS -->
+    </main>
+
+    <script>
+        // Data Store
+        const appData = {
+            overview: {
+                title: "De Ingenieros a Gestores Integrales",
+                description: "La materia Gestión Empresarial transformó nuestra perspectiva técnica en una visión directiva de 360°. Este dashboard interactivo resume los aprendizajes clave obtenidos a través de clases, visitas técnicas y experiencias vivenciales.",
+                metrics: {
+                    technical: 90,
+                    strategic: 85,
+                    human: 95,
+                    legal: 80
+                }
+            },
+            strategy: {
+                title: "Estrategia y Excelencia Operativa",
+                description: "Aprendimos que la eficiencia (costos) sin eficacia (metas) es inútil. Visitamos Protecno para ver la empresa como un sistema vivo.",
+                keyPoints: [
+                    "Visión Sistémica: Producción + Logística + Calidad.",
+                    "Planificación Estratégica Universal (Caso Facultad).",
+                    "Dualismo: Eficiencia vs. Eficacia."
+                ]
+            },
+            customer: {
+                title: "El Cliente en el Centro (CRM)",
+                description: "En InteLogix y nuestro proyecto 'Docente como Cliente', aprendimos que la fidelización nace de la calidad y de entender las motivaciones humanas.",
+                metrics: [
+                    { label: "Calidad de Servicio", value: 95 },
+                    { label: "Tiempo de Respuesta", value: 88 },
+                    { label: "Satisfacción (NPS)", value: 92 }
+                ]
+            },
+            leadership: {
+                title: "Liderazgo y Capital Humano",
+                description: "La caminata al Cerro El Faro fue un laboratorio de estrés. Confirmamos que el liderazgo se demuestra bajo presión y que la cultura organizacional es una inversión.",
+                stressData: [10, 30, 60, 85, 95, 70, 40] // Simulated stress levels during hike
+            },
+            legal: {
+                title: "Blindaje Legal y Riesgos",
+                description: "La documentación es la herramienta más poderosa del ingeniero. Un contrato mal revisado es un fallo de ingeniería.",
+                riskFactors: ["Contratos Verbales", "Falta de Bitácoras", "Penalidades Ocultas"]
+            }
+        };
+
+        // State Management
+        let currentSection = 'overview';
+        let charts = {}; // Store chart instances
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSection('overview');
+        });
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Navigation Handler
+        function loadSection(sectionId) {
+            currentSection = sectionId;
+            
+            // Update Nav Styles
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const activeNav = document.getElementById(`nav-${sectionId}`);
+            if(activeNav) activeNav.classList.add('active');
+
+            // Render Content
+            const main = document.getElementById('main-content');
+            main.innerHTML = ''; // Clear current content
+
+            const container = document.createElement('div');
+            container.className = 'fade-in max-w-6xl mx-auto';
+
+            switch(sectionId) {
+                case 'overview':
+                    renderOverview(container);
+                    break;
+                case 'strategy':
+                    renderStrategy(container);
+                    break;
+                case 'customer':
+                    renderCustomer(container);
+                    break;
+                case 'leadership':
+                    renderLeadership(container);
+                    break;
+                case 'legal':
+                    renderLegal(container);
+                    break;
+            }
+
+            main.appendChild(container);
+        }
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderOverview(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    <!-- Intro Text -->
+                    <div class="lg:col-span-2 bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="bg-sky-100 text-sky-600 p-3 rounded-lg"><i class="fa-solid fa-graduation-cap text-2xl"></i></div>
+                            <div>
+                                <h2 class="text-3xl font-bold text-slate-900">${appData.overview.title}</h2>
+                                <p class="text-sm text-slate-500">Rafael Salguero & Otoniel Tovar</p>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 text-lg leading-relaxed mb-6">
+                            ${appData.overview.description}
+                        </p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                <span class="block text-sky-600 font-bold text-xl mb-1">5</span>
+                                <span class="text-sm text-slate-500">Visitas & Ponencias</span>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                <span class="block text-orange-500 font-bold text-xl mb-1">100%</span>
+                                <span class="text-sm text-slate-500">Aprendizaje Práctico</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Radar Chart Card -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col items-center justify-center">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Perfil del Ingeniero Gestor</h3>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-slate-400 mt-4">Evolución de competencias tras cursar GEM</p>
+                    </div>
+                </div>
+
+                <!-- Gallery Preview Grid -->
+                <h3 class="text-xl font-bold text-slate-800 mb-4 px-2">Galería de Experiencias</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-sky-900 h-32 rounded-lg flex flex-col items-center justify-center text-white cursor-pointer hover:opacity-90 transition">
+                        <i class="fa-solid fa-industry text-2xl mb-2"></i>
+                        <span class="text-sm font-medium">Protecno</span>
+                    </div>
+                    <div class="bg-indigo-600 h-32 rounded-lg flex flex-col items-center justify-center text-white cursor-pointer hover:opacity-90 transition">
+                        <i class="fa-solid fa-headset text-2xl mb-2"></i>
+                        <span class="text-sm font-medium">InteLogix</span>
+                    </div>
+                    <div class="bg-emerald-600 h-32 rounded-lg flex flex-col items-center justify-center text-white cursor-pointer hover:opacity-90 transition">
+                        <i class="fa-solid fa-person-hiking text-2xl mb-2"></i>
+                        <span class="text-sm font-medium">El Faro</span>
+                    </div>
+                    <div class="bg-slate-700 h-32 rounded-lg flex flex-col items-center justify-center text-white cursor-pointer hover:opacity-90 transition">
+                        <i class="fa-solid fa-gavel text-2xl mb-2"></i>
+                        <span class="text-sm font-medium">Pro-Legal</span>
+                    </div>
+                </div>
+            `;
+
+            // Init Radar Chart
+            setTimeout(() => {
+                const ctx = document.getElementById('radarChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Técnica', 'Estrategia', 'Liderazgo', 'Legal', 'Cliente'],
+                        datasets: [{
+                            label: 'Competencias GEM',
+                            data: [95, 85, 90, 80, 92],
+                            fill: true,
+                            backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                            borderColor: 'rgb(2, 132, 199)',
+                            pointBackgroundColor: 'rgb(2, 132, 199)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(2, 132, 199)'
+                        }, {
+                            label: 'Antes de GEM',
+                            data: [90, 40, 50, 20, 40],
+                            fill: true,
+                            backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                            borderColor: 'rgb(148, 163, 184)',
+                            pointBackgroundColor: 'rgb(148, 163, 184)',
+                            borderDash: [5, 5]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        elements: { line: { borderWidth: 3 } },
+                        scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { display: false } } },
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }, 100);
+        }
+
+        function renderStrategy(container) {
+            container.innerHTML = `
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">${appData.strategy.title}</h2>
+                    <p class="text-slate-600 max-w-3xl">${appData.strategy.description}</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Interactive Matrix -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Matriz: Eficiencia vs. Eficacia</h3>
+                        <div class="chart-container">
+                            <canvas id="strategyChart"></canvas>
+                        </div>
+                        <div class="mt-4 p-4 bg-sky-50 rounded text-sm text-sky-800 border border-sky-100">
+                            <i class="fa-solid fa-circle-info mr-2"></i>
+                            <strong>Aprendizaje Clave:</strong> La gestión óptima busca el cuadrante superior derecho (Alta Eficiencia + Alta Eficacia).
+                        </div>
+                    </div>
+
+                    <!-- Systemic View Widget -->
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 h-full flex flex-col">
+                            <h3 class="text-lg font-bold text-slate-800 mb-6">Visión Sistémica (Caso Protecno)</h3>
+                            <div class="flex-1 relative flex flex-col justify-between items-center py-4 space-y-4">
+                                <!-- Nodes -->
+                                <div id="node-prod" class="w-full bg-blue-100 p-4 rounded-lg border-l-4 border-blue-500 cursor-pointer hover:bg-blue-200 transition info-card" onclick="highlightSystem('prod')">
+                                    <h4 class="font-bold text-blue-900"><i class="fa-solid fa-gears mr-2"></i>Producción</h4>
+                                    <p class="text-xs text-blue-700">Transformación de insumos. Depende de Logística.</p>
+                                </div>
+                                <div class="h-8 border-l-2 border-dashed border-slate-300"></div>
+                                <div id="node-log" class="w-full bg-orange-100 p-4 rounded-lg border-l-4 border-orange-500 cursor-pointer hover:bg-orange-200 transition info-card" onclick="highlightSystem('log')">
+                                    <h4 class="font-bold text-orange-900"><i class="fa-solid fa-truck-fast mr-2"></i>Logística</h4>
+                                    <p class="text-xs text-orange-700">Gestión de flujo. Si falla, para a Producción.</p>
+                                </div>
+                                <div class="h-8 border-l-2 border-dashed border-slate-300"></div>
+                                <div id="node-quality" class="w-full bg-emerald-100 p-4 rounded-lg border-l-4 border-emerald-500 cursor-pointer hover:bg-emerald-200 transition info-card" onclick="highlightSystem('qual')">
+                                    <h4 class="font-bold text-emerald-900"><i class="fa-solid fa-clipboard-check mr-2"></i>Calidad</h4>
+                                    <p class="text-xs text-emerald-700">Garantía final. Impacta directamente al Cliente.</p>
+                                </div>
+                            </div>
+                            <p id="system-msg" class="text-center text-sm text-slate-400 mt-4 h-6">Haz clic en un área para ver su impacto.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const ctx = document.getElementById('strategyChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Empresas/Proyectos',
+                            data: [
+                                { x: 20, y: 80, label: 'Eficaz pero Caro' },
+                                { x: 80, y: 20, label: 'Eficiente pero Inútil' },
+                                { x: 90, y: 90, label: 'Gestión Óptima (Meta)' }, // Our Goal
+                                { x: 30, y: 30, label: 'Riesgo de Quiebra' }
+                            ],
+                            backgroundColor: (ctx) => {
+                                const v = ctx.raw;
+                                return (v && v.x > 70 && v.y > 70) ? 'rgb(2, 132, 199)' : 'rgba(148, 163, 184, 0.6)';
+                            },
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Eficiencia (Uso de Recursos)' }, min: 0, max: 100 },
+                            y: { title: { display: true, text: 'Eficacia (Logro de Metas)' }, min: 0, max: 100 }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => context.raw.label || ''
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 100);
+        }
+
+        function highlightSystem(node) {
+            const msg = document.getElementById('system-msg');
+            const map = {
+                'prod': "Si Producción se detiene, Logística no tiene qué enviar y Calidad no tiene qué revisar.",
+                'log': "¡CRÍTICO! Si Logística falla, Producción se queda sin materia prima. Paro total.",
+                'qual': "Si Calidad falla, el Cliente devuelve el producto. Pérdida financiera y de reputación."
+            };
+            msg.innerText = map[node];
+            msg.className = "text-center text-sm font-bold text-slate-700 mt-4 h-6 fade-in";
+        }
+
+        function renderCustomer(container) {
+            container.innerHTML = `
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">${appData.customer.title}</h2>
+                    <p class="text-slate-600 max-w-3xl">${appData.customer.description}</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Project Case Study -->
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex justify-between items-start mb-6">
+                            <h3 class="text-xl font-bold text-slate-800">Caso: Docente como Cliente</h3>
+                            <span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-1 rounded">Proyecto</span>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-slate-50 rounded-lg">
+                                <h4 class="font-bold text-slate-700 text-sm mb-2">Segmentación (Perfil)</h4>
+                                <div class="flex gap-2">
+                                    <span class="px-3 py-1 bg-white border rounded-full text-xs shadow-sm">Exigente</span>
+                                    <span class="px-3 py-1 bg-white border rounded-full text-xs shadow-sm">Analítico</span>
+                                    <span class="px-3 py-1 bg-white border rounded-full text-xs shadow-sm">Humano</span>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-purple-50 rounded-lg border border-purple-100">
+                                <h4 class="font-bold text-purple-800 text-sm mb-2">Propuesta de Valor</h4>
+                                <p class="text-purple-700 text-sm italic">"Participamos Contigo"</p>
+                                <p class="text-xs text-purple-600 mt-2">Diferenciación mediante calidad visual, detalles constantes y participación estructurada.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Chart -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Métricas de Servicio (InteLogix)</h3>
+                        <div class="chart-container">
+                            <canvas id="customerChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const ctx = document.getElementById('customerChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Calidad', 'Respuesta', 'Satisfacción (NPS)'],
+                        datasets: [{
+                            label: 'Desempeño BPO',
+                            data: [95, 88, 92],
+                            backgroundColor: ['#6366f1', '#8b5cf6', '#a855f7'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { max: 100 } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }, 100);
+        }
+
+        function renderLeadership(container) {
+            container.innerHTML = `
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">${appData.leadership.title}</h2>
+                    <p class="text-slate-600 max-w-3xl">${appData.leadership.description}</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Hiking Chart -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Curva de Estrés vs. Liderazgo (El Faro)</h3>
+                        <div class="chart-container">
+                            <canvas id="hikeChart"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-4 text-center">Simulación del nivel de exigencia física y mental durante el ascenso.</p>
+                    </div>
+
+                    <!-- Culture Widget -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4">Clima Organizacional</h3>
+                        <div class="flex-1 flex flex-col gap-4">
+                            <div class="bg-amber-50 p-4 rounded-lg border border-amber-100 info-card">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <i class="fa-solid fa-mug-hot text-amber-600 text-xl"></i>
+                                    <h4 class="font-bold text-amber-900">Desayuno Grupal</h4>
+                                </div>
+                                <p class="text-xs text-amber-800">Estrategia de integración. Resultado: Reducción de estrés y aumento de confianza.</p>
+                            </div>
+                            
+                            <div class="bg-sky-50 p-4 rounded-lg border border-sky-100 info-card">
+                                <h4 class="font-bold text-sky-900 mb-2"><i class="fa-solid fa-tower-cell mr-2"></i>Canales de Comunicación</h4>
+                                <div class="text-sm space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span>Informal (Rumor)</span>
+                                        <span class="text-red-500 font-bold">Riesgoso</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                        <div class="bg-red-500 h-2.5 rounded-full" style="width: 80%"></div>
+                                    </div>
+                                    <div class="flex justify-between items-center mt-2">
+                                        <span>Formal (Oficial)</span>
+                                        <span class="text-emerald-500 font-bold">Seguro</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                        <div class="bg-emerald-500 h-2.5 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const ctx = document.getElementById('hikeChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Inicio', 'Sendero', 'Pendiente', 'Cima (Meta)', 'Descanso', 'Bajada', 'Fin'],
+                        datasets: [{
+                            label: 'Nivel de Estrés / Exigencia',
+                            data: appData.leadership.stressData,
+                            borderColor: '#e11d48',
+                            backgroundColor: 'rgba(225, 29, 72, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }, {
+                            label: 'Liderazgo Requerido',
+                            data: [20, 40, 70, 95, 30, 40, 20],
+                            borderColor: '#0284c7',
+                            borderDash: [5, 5],
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { intersect: false, mode: 'index' },
+                        plugins: { legend: { position: 'top' } }
+                    }
+                });
+            }, 100);
+        }
+
+        function renderLegal(container) {
+            container.innerHTML = `
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">${appData.legal.title}</h2>
+                    <p class="text-slate-600 max-w-3xl">${appData.legal.description}</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                    <!-- Risk Calculator -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg border-t-4 border-red-500">
+                        <h3 class="text-xl font-bold text-slate-800 mb-6">Calculadora de Riesgo Legal</h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="flex justify-between text-sm font-medium text-slate-700 mb-2">
+                                    <span>Nivel de Documentación</span>
+                                    <span id="doc-val" class="text-sky-600 font-bold">0%</span>
+                                </label>
+                                <input type="range" id="doc-slider" min="0" max="100" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600" oninput="updateRisk()">
+                                <p class="text-xs text-slate-400 mt-1">Bitácoras, contratos firmados, correos de respaldo.</p>
+                            </div>
+
+                            <div>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="check-contract" class="w-4 h-4 text-sky-600 rounded focus:ring-sky-500" onchange="updateRisk()">
+                                    <span class="text-sm text-slate-700">Contrato Revisado (Sin cláusulas abusivas)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                            <p class="text-sm text-slate-500 mb-2">Probabilidad de Problema Legal</p>
+                            <div class="text-4xl font-extrabold text-red-600 transition-colors duration-300" id="risk-score">CRÍTICO</div>
+                            <div class="w-full bg-gray-200 rounded-full h-4 mt-3 overflow-hidden">
+                                <div id="risk-bar" class="bg-red-600 h-4 rounded-full transition-all duration-500" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tips List -->
+                    <div class="space-y-4">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="font-bold text-slate-800 mb-4"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i>Riesgos Comunes</h3>
+                            <ul class="space-y-3">
+                                <li class="flex items-start gap-3 text-sm text-slate-600">
+                                    <i class="fa-solid fa-xmark text-red-500 mt-1"></i>
+                                    <span>Firmar contratos sin leer penalidades o plazos.</span>
+                                </li>
+                                <li class="flex items-start gap-3 text-sm text-slate-600">
+                                    <i class="fa-solid fa-xmark text-red-500 mt-1"></i>
+                                    <span>Acuerdos verbales ("Ya lo hablamos").</span>
+                                </li>
+                                <li class="flex items-start gap-3 text-sm text-slate-600">
+                                    <i class="fa-solid fa-xmark text-red-500 mt-1"></i>
+                                    <span>Publicidad engañosa en Redes Sociales.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-sky-900 p-6 rounded-xl shadow-sm text-white">
+                            <h3 class="font-bold mb-2"><i class="fa-solid fa-key mr-2"></i>La Regla de Oro</h3>
+                            <p class="text-sky-100 text-sm italic">"Si no está escrito, no existe. La documentación es tu único escudo."</p>
+                            <p class="text-right text-xs text-sky-300 mt-2 font-bold">- Pro-Legal</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Risk Logic
+        window.updateRisk = function() {
+            const slider = document.getElementById('doc-slider');
+            const check = document.getElementById('check-contract');
+            const docVal = document.getElementById('doc-val');
+            const scoreDisplay = document.getElementById('risk-score');
+            const bar = document.getElementById('risk-bar');
+
+            const docScore = parseInt(slider.value);
+            const contractBonus = check.checked ? 50 : 0;
+            
+            docVal.innerText = docScore + "%";
+
+            // Calculate Risk (Inverse of preparation)
+            // Max preparation = 100 (doc) + 50 (contract) = 150
+            let preparation = docScore + contractBonus;
+            let risk = Math.max(0, 100 - (preparation / 1.5));
+
+            bar.style.width = risk + "%";
+
+            if (risk > 75) {
+                scoreDisplay.innerText = "CRÍTICO";
+                scoreDisplay.className = "text-4xl font-extrabold text-red-600";
+                bar.className = "bg-red-600 h-4 rounded-full transition-all duration-500";
+            } else if (risk > 30) {
+                scoreDisplay.innerText = "MODERADO";
+                scoreDisplay.className = "text-4xl font-extrabold text-amber-500";
+                bar.className = "bg-amber-500 h-4 rounded-full transition-all duration-500";
+            } else {
+                scoreDisplay.innerText = "SEGURO";
+                scoreDisplay.className = "text-4xl font-extrabold text-emerald-500";
+                bar.className = "bg-emerald-500 h-4 rounded-full transition-all duration-500";
+            }
+        };
+
+    </script>
+</body>
+</html>
